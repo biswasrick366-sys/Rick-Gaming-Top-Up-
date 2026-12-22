@@ -6196,25 +6196,29 @@ window.rgSoftRefresh=function(){
 })();
 </script>
 <script>
-/* ===== স্বাগতম ভয়েস: ব্যানার পপআপের CLOSE চাপলেই সাথে সাথে বলবে ===== */
+/* ===== স্বাগতম ভয়েস: ব্যানারের CLOSE চাপলেই বলবে ===== */
 (function(){
-  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
-  var TEXT = 'রিক গেমিং টপ আপ এ আপনাকে স্বাগত।';
+  var TEXT = 'রিক গেমিং টপ আপ এ আপনাকে স্বাগতম';
   var btn = document.getElementById('pclose');
-  if (!btn) return;
-  try { speechSynthesis.getVoices(); } catch(e){}   // ভয়েস আগে থেকে লোড করে রাখে
+  if (!btn || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+
+  var voices = [];
+  function load(){ try { voices = speechSynthesis.getVoices() || []; } catch(e){} }
+  load();
+  if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', load);
 
   btn.addEventListener('click', function(){
     try {
-      var bn = (speechSynthesis.getVoices() || []).filter(function(v){ return /^bn/i.test(v.lang) || /bengali|bangla/i.test(v.name); });
-      var v = bn.filter(function(x){ return /female|bn[-_]bd/i.test(x.name + ' ' + x.lang); })[0] || bn[0];
+      load();
+      var bn = voices.filter(function(v){ return /^bn/i.test(v.lang) || /bengali|bangla/i.test(v.name); });
+      var v = bn.filter(function(v){ return /female|bn[-_]bd/i.test(v.name + ' ' + v.lang); })[0] || bn[0];
+      speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(TEXT);
       u.lang = v ? v.lang : 'bn-BD';
       if (v) u.voice = v;
-      u.rate = 0.88;
+      u.rate = 0.95;
       u.pitch = 1.15;
       u.volume = 1;
-      speechSynthesis.cancel();
       speechSynthesis.speak(u);
     } catch(e){}
   });
