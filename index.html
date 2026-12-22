@@ -6196,58 +6196,28 @@ window.rgSoftRefresh=function(){
 })();
 </script>
 <script>
-/* ===== স্বাগতম ভয়েস: সাইট খুললে মিষ্টি সুরে বাংলায় বলবে ===== */
+/* ===== স্বাগতম ভয়েস: ব্যানার পপআপের CLOSE চাপলেই সাথে সাথে বলবে ===== */
 (function(){
-  var TEXT = 'রিক গেমিং টপ আপ-এ, আপনাকে স্বাগতম।';
-  var started = false, tries = 0, waiting = false;
-  try { if (sessionStorage.getItem('rgWelcomeDone') === '1') return; } catch(e){}
   if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+  var TEXT = 'রিক গেমিং টপ আপ এ আপনাকে স্বাগত।';
+  var btn = document.getElementById('pclose');
+  if (!btn) return;
+  try { speechSynthesis.getVoices(); } catch(e){}   // ভয়েস আগে থেকে লোড করে রাখে
 
-  function pickVoice(){
-    var vs = [];
-    try { vs = speechSynthesis.getVoices() || []; } catch(e){}
-    var bn = vs.filter(function(v){ return /^bn/i.test(v.lang) || /bengali|bangla/i.test(v.name); });
-    if (!bn.length) return null;
-    var best = bn.filter(function(v){ return /female|bn[-_]bd/i.test(v.name + ' ' + v.lang); });
-    return best[0] || bn[0];
-  }
-
-  function speak(){
-    if (started || tries >= 4) return;
-    tries++;
+  btn.addEventListener('click', function(){
     try {
-      speechSynthesis.cancel();
+      var bn = (speechSynthesis.getVoices() || []).filter(function(v){ return /^bn/i.test(v.lang) || /bengali|bangla/i.test(v.name); });
+      var v = bn.filter(function(x){ return /female|bn[-_]bd/i.test(x.name + ' ' + x.lang); })[0] || bn[0];
       var u = new SpeechSynthesisUtterance(TEXT);
-      var v = pickVoice();
       u.lang = v ? v.lang : 'bn-BD';
       if (v) u.voice = v;
-      u.rate = 0.88;    // একটু ধীরে, মিষ্টি করে
-      u.pitch = 1.15;   // নরম সুর
-      u.volume = 1;     // পুরো আওয়াজ
-      u.onstart = function(){
-        started = true;
-        try { sessionStorage.setItem('rgWelcomeDone', '1'); } catch(e){}
-        unwire();
-      };
+      u.rate = 0.88;
+      u.pitch = 1.15;
+      u.volume = 1;
+      speechSynthesis.cancel();
       speechSynthesis.speak(u);
-      // শুরু না হলে (ব্রাউজার আটকালে) প্রথম টাচে আবার চেষ্টা করবে
-      setTimeout(function(){ if (!started) wait(); }, 1500);
     } catch(e){}
-  }
-
-  var evs = ['touchstart','pointerdown','click','keydown'];
-  function onGesture(){ speak(); }
-  function wait(){
-    if (waiting) return; waiting = true;
-    evs.forEach(function(e){ window.addEventListener(e, onGesture, {passive:true}); });
-  }
-  function unwire(){
-    evs.forEach(function(e){ window.removeEventListener(e, onGesture); });
-  }
-
-  function init(){ setTimeout(speak, 600); }
-  if (document.readyState === 'complete') init();
-  else window.addEventListener('load', init);
+  });
 })();
 </script>
 </body>
